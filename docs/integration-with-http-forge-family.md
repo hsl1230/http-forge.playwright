@@ -82,6 +82,48 @@ export const env = ForgeEnv.fromEnvironments(
 );
 ```
 
+### Workspace-Backed Environments and Secrets
+
+For workspaces that already keep environments in
+`.http-forge/assets/environments`, use the Node-only `test` subpath. It loads the
+selected environment, workspace globals, dynamic variables, and
+`{{secret:...}}` tokens through core's runtime. `@http-forge/core` is an
+optional peer dependency of `@http-forge/playwright`; install it alongside this
+package when using `/env` or `/test` (the root export does not require it).
+
+```ts
+import { test, expect } from '@http-forge/playwright/test';
+
+test.use({
+    forgeWorkspace: process.cwd(),
+    forgeEnvironment: 'TELUS_DEV'
+});
+
+test('workspace env', async ({ forge, forgeRequest }) => {
+    const response = await forgeRequest.get(forge.buildUrl('{{baseUrl}}/users'));
+    expect(response.ok()).toBeTruthy();
+    expect(forge.resolve('{{apiKey}}')).toBeTruthy();
+
+    // forge implements IForgeEnv, so it can be passed to generated clients:
+    // const response = await listUsersRequest({ request: forgeRequest, env: forge });
+});
+```
+
+`forgeEnvironment` defaults to `HTTP_FORGE_ENV`, then the
+`environments.default` value in `http-forge.config.json`. The fixture creates an
+isolated environment view per test; `pm.environment`, `pm.variables`, and
+`pm.globals` are available, while `pm.request`/`pm.response` are not.
+`forgeRequest` is configured from `http-forge.config.json > request` (timeout,
+redirects, strict SSL, resolved default headers, and host-matched client
+certificates). Certificate secrets use the same configured secret providers.
+VS Code SecretStorage `secretVariables` are unavailable in Node; use
+`{{secret:...}}` tokens instead. See the package README for the one-shot
+`loadForgeEnvironment` API and the `allowUnresolvedSecrets` opt-out.
+
+Tests may live at any depth under `.http-forge`; set Playwright's `testDir` to
+that folder and keep `forgeWorkspace` at the workspace root (the default
+`process.cwd()` works when Playwright runs from the workspace root).
+
 ## When To Use Which Component
 
 - Use the extension for authoring and interactive debugging.

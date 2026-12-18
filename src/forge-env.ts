@@ -310,7 +310,7 @@ class UrlBuilder {
  * ForgeEnv implementation
  */
 export class ForgeEnv implements IForgeEnv {
-    private variables: Map<string, string>;
+    protected variables: Map<string, string>;
     private environments: Map<string, Record<string, string>>;
     private activeEnvironment?: string;
     private readonly interpolator: VariableInterpolator;

@@ -8,63 +8,34 @@ const commonConfig = {
     minify: isProduction,
     target: 'es2022',
     platform: 'node',
-    external: ['@playwright/test'],
+    external: ['@playwright/test', '@http-forge/core'],
 };
 
+const entries = [
+    ['src/index.ts', 'index'],
+    ['src/forge-env.ts', 'forge-env'],
+    ['src/shared-types.ts', 'shared-types'],
+    ['src/env.ts', 'env'],
+    ['src/test.ts', 'test'],
+];
+
 async function build() {
-    // Build index (main entry point with everything)
-    await Promise.all([
-        // CJS
-        esbuild.build({
-            ...commonConfig,
-            entryPoints: ['src/index.ts'],
-            outfile: 'dist/index.js',
-            format: 'cjs',
-        }),
-        // ESM
-        esbuild.build({
-            ...commonConfig,
-            entryPoints: ['src/index.ts'],
-            outfile: 'dist/index.mjs',
-            format: 'esm',
-        }),
-    ]);
-
-    // Build forge-env (runtime only)
-    await Promise.all([
-        // CJS
-        esbuild.build({
-            ...commonConfig,
-            entryPoints: ['src/forge-env.ts'],
-            outfile: 'dist/forge-env.js',
-            format: 'cjs',
-        }),
-        // ESM
-        esbuild.build({
-            ...commonConfig,
-            entryPoints: ['src/forge-env.ts'],
-            outfile: 'dist/forge-env.mjs',
-            format: 'esm',
-        }),
-    ]);
-
-    // Build shared-types (types only)
-    await Promise.all([
-        // CJS
-        esbuild.build({
-            ...commonConfig,
-            entryPoints: ['src/shared-types.ts'],
-            outfile: 'dist/shared-types.js',
-            format: 'cjs',
-        }),
-        // ESM
-        esbuild.build({
-            ...commonConfig,
-            entryPoints: ['src/shared-types.ts'],
-            outfile: 'dist/shared-types.mjs',
-            format: 'esm',
-        }),
-    ]);
+    await Promise.all(
+        entries.flatMap(([entry, name]) => [
+            esbuild.build({
+                ...commonConfig,
+                entryPoints: [entry],
+                outfile: `dist/${name}.js`,
+                format: 'cjs',
+            }),
+            esbuild.build({
+                ...commonConfig,
+                entryPoints: [entry],
+                outfile: `dist/${name}.mjs`,
+                format: 'esm',
+            }),
+        ]),
+    );
 
     console.log('✓ Build complete');
 }

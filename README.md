@@ -77,6 +77,102 @@ import { ForgeEnv as ForgeEnvRuntime } from '@http-forge/playwright/forge-env';
 import type { HttpHeaders, BaseRequestContext, BaseApiOptions } from '@http-forge/playwright/shared-types';
 ```
 
+## Workspace Environments + Secrets
+
+The `env` and `test` subpaths load the same `.http-forge/assets/environments`
+folder and secret providers used by the extension and CLI. They are Node-only
+and require `@http-forge/core`, which is an optional peer dependency. The root
+`@http-forge/playwright` export does not need it, so install core alongside this
+package only when using `/env` or `/test`:
+
+```bash
+npm install @http-forge/core
+```
+
+### Playwright fixture
+
+```ts
+import { test, expect } from '@http-forge/playwright/test';
+
+test.use({
+    // Defaults to process.cwd(); point at the workspace root if your tests live elsewhere.
+    forgeWorkspace: process.cwd(),
+    // Env file name under .http-forge/assets/environments (case-insensitive).
+    forgeEnvironment: 'TELUS_DEV',
+});
+
+test('list users', async ({ forge, forgeRequest }) => {
+    const response = await forgeRequest.get(forge.buildUrl('{{baseUrl}}/users'));
+    expect(response.ok()).toBeTruthy();
+
+    // All workspace globals, environment variables, dynamic variables, and
+    // {{secret:...}} tokens resolve through the core pipeline.
+    expect(forge.resolve('{{apiKey}}')).toBeTruthy();
+    expect(forge.pm.environment.get('baseUrl')).toBeTruthy();
+});
+
+// `forge` implements IForgeEnv, so generated clients accept it directly:
+// const response = await listUsersRequest({ request: forgeRequest, env: forge });
+```
+
+`forgeRequest` is a Playwright `APIRequestContext` configured from
+`http-forge.config.json > request`: timeout, `maxRedirects`/`followRedirects`,
+`strictSSL` (`ignoreHTTPSErrors`), resolved default headers, and host-matched
+`certificates`. Certificate `secret` tokens are resolved through the same secret
+providers; inline PEM secrets and file paths are both supported.
+
+`forgeEnvironment` falls back to `HTTP_FORGE_ENV`, then the
+`environments.default` value in `http-forge.config.json`. The fixture loads the
+workspace runtime once per Playwright worker and creates an isolated environment
+view per test.
+
+Tests may live anywhere under `.http-forge`; point Playwright's `testDir` at that
+folder and keep `forgeWorkspace` at the workspace root (or use the default
+`process.cwd()` when running Playwright from the workspace root).
+
+### One-shot loader
+
+```ts
+import { loadForgeEnvironment } from '@http-forge/playwright/env';
+
+const { env, headers, dispose } = await loadForgeEnvironment({
+    workspaceFolder: process.cwd(),
+    environment: 'TELUS_DEV',
+});
+
+try {
+    const url = env.buildUrl('{{baseUrl}}/users/:id', { params: { id: '42' } });
+    const auth = headers.Authorization;
+} finally {
+    dispose();
+}
+```
+
+### Secrets and limitations
+
+- `{{secret:...}}` tokens use the providers configured under `secrets.providers`
+  in `http-forge.config.json` (AWS, Azure, GCP, Vault, 1Password, Doppler, or a
+  custom module). Missing tokens fail the test by default; set
+  `allowUnresolvedSecrets: true` on `createForgeRuntime`/`loadForgeEnvironment`
+  to continue.
+- Secrets referenced by environment/global values are resolved before the test
+  runs, so synchronous `forge.resolve(...)` and generated clients can use them.
+  For ad-hoc tokens that are not declared in the environment folder, use
+  `await forge.resolveSecrets(input)` before calling `resolve`.
+- Environment `secretVariables` backed by VS Code SecretStorage are not
+  available in a Node process. Use `{{secret:...}}` tokens in Playwright, or opt
+  out with `allowUnresolvedSecrets`.
+- `pm` support is limited to `pm.environment`, `pm.variables`, and `pm.globals`.
+  Request/response `pm` objects are not provided by this fixture.
+- `pm.*.get()` and `toObject()` return raw stored values; a variable whose
+  value is a `{{secret:...}}` token stays a token. Use `replaceIn`/`resolve` (or
+  `resolveSecrets` for ad-hoc tokens) to obtain plaintext.
+- Writes through `pm.*.set()` are in-memory and scoped to the test's
+  `ForgeEnvironment` view; they do not modify environment JSON files.
+- `loadForgeEnvironment` returns the environment view and request settings but
+  does not create a Playwright request context. Use `forgeRequest` from the
+  `test` fixture for a context configured from `http-forge.config.json`.
+
 ## Detailed Docs
 
 - Integration guide: [docs/integration-with-http-forge-family.md](docs/integration-with-http-forge-family.md)
