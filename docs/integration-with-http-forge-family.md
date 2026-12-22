@@ -9,7 +9,7 @@ This guide explains how `@http-forge/playwright` works with the other HTTP Forge
 | HTTP Forge VS Code extension | Author and run requests, collections, suites in workspace | Request definitions, environments, run history |
 | `@http-forge/core` | Shared execution runtime and compatibility layer | Runtime APIs for execution/import/export |
 | `@http-forge/codegen` | Generate typed TypeScript API functions | `*.ts` API client files |
-| `@http-forge/playwright` | Runtime dependency for generated Playwright clients | `ForgeEnv`, shared types |
+| `@http-forge/playwright` | Runtime, shared types, and optional workspace fixture/loader for generated Playwright clients | `ForgeEnv`, shared types, `/test` fixture, `/env` loader |
 | HTTP Forge CLI | Headless execution in CI/CD | Exit codes, JSON/JUnit/HTML reports |
 
 ## End-To-End Workflow
@@ -17,7 +17,7 @@ This guide explains how `@http-forge/playwright` works with the other HTTP Forge
 1. Build and validate requests in the HTTP Forge extension.
 2. Generate typed client code with `@http-forge/codegen`.
 3. Use generated clients inside Playwright tests.
-4. Provide runtime environment values with `ForgeEnv` from `@http-forge/playwright`.
+4. Provide runtime environment values with `ForgeEnv` from `@http-forge/playwright`, or load workspace environments directly with the optional `/test` fixture / `/env` loader.
 5. Run test automation in local dev or CI.
 
 ## How Generated Clients Use This Package
@@ -129,6 +129,7 @@ that folder and keep `forgeWorkspace` at the workspace root (the default
 - Use the extension for authoring and interactive debugging.
 - Use `@http-forge/codegen` when you want strongly typed API test code.
 - Use `@http-forge/playwright` when executing those generated clients in Playwright.
+- Use `@http-forge/playwright/test` or `@http-forge/playwright/env` when tests should load `.http-forge/assets/environments`, globals, dynamic variables, and configured secret providers through `@http-forge/core`.
 - Use CLI when you need pipeline/headless execution and reporting.
 
 ## Practical CI Pattern
@@ -140,4 +141,4 @@ that folder and keep `forgeWorkspace` at the workspace root (the default
 
 ## Scope Clarification
 
-`@http-forge/playwright` does not execute collections by itself and does not replace the extension UI or CLI runner. It is a runtime utility package for generated Playwright client code.
+`@http-forge/playwright` does not execute collections by itself and does not replace the extension UI or CLI runner. It provides runtime utilities for generated Playwright client code and an optional workspace fixture/loader (`/test` and `/env`) that requires installing `@http-forge/core`; the root export does not depend on core.

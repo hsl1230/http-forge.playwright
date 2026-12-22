@@ -1,7 +1,7 @@
 {
   "name": "@http-forge/playwright",
-  "version": "0.1.1",
-  "description": "Runtime package for HTTP Forge generated Playwright API clients",
+  "version": "0.1.2",
+  "description": "Playwright runtime, workspace fixtures, and shared types for HTTP Forge generated API clients",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
