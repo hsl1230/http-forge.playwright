@@ -2,6 +2,14 @@
   "name": "@http-forge/playwright",
   "version": "0.1.2",
   "description": "Playwright runtime, workspace fixtures, and shared types for HTTP Forge generated API clients",
+  "homepage": "https://hsl1230.github.io/http-forge/docs/playwright.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hsl1230/http-forge.playwright.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hsl1230/http-forge.playwright/issues"
+  },
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
